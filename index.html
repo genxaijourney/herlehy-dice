@@ -670,6 +670,23 @@
   .drink-modal #drinkWho{font-size:1.2rem;margin:6px 0 2px;}
   .drink-modal .sub{opacity:.82;margin:4px 0 0;}
   @keyframes dmPulse{0%,100%{transform:scale(1);}50%{transform:scale(1.16);}}
+  /* --- PERFECT 100 celebration --- */
+  .fw-canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:0;}
+  .overlay .modal{position:relative;z-index:1;}
+  #winOverlay.perfect{background:rgba(6,5,4,.88);}
+  #winOverlay.perfect .modal{border-color:#ffb43c;
+    box-shadow:0 0 0 1px rgba(255,180,60,.35), 0 0 60px rgba(255,180,60,.5), 0 18px 50px rgba(0,0,0,.8);
+    animation:perfectGlow 1.2s ease-in-out infinite alternate;}
+  .perfect-banner{display:none;font-family:"Oswald";font-weight:700;letter-spacing:.12em;font-size:2.05rem;
+    line-height:1.15;margin:6px 0 0;
+    background:linear-gradient(90deg,#ffb43c,#fff3d6 40%,#ffb43c 80%);background-size:200% 100%;
+    -webkit-background-clip:text;background-clip:text;color:transparent;
+    animation:perfectShine 1.4s linear infinite, perfectPulse .9s ease-in-out infinite alternate;}
+  #winOverlay.perfect .perfect-banner{display:block;}
+  @keyframes perfectShine{0%{background-position:0% 0;}100%{background-position:200% 0;}}
+  @keyframes perfectPulse{from{transform:scale(1);}to{transform:scale(1.07);}}
+  @keyframes perfectGlow{from{box-shadow:0 0 0 1px rgba(255,180,60,.3), 0 0 34px rgba(255,180,60,.35), 0 18px 50px rgba(0,0,0,.8);}
+    to{box-shadow:0 0 0 2px rgba(255,180,60,.6), 0 0 80px rgba(255,180,60,.65), 0 18px 50px rgba(0,0,0,.8);}}
 </style>
 </head>
 <body>
@@ -711,7 +728,7 @@
           <li><span class="tag">Roll a 6</span><span class="body">The <b>next player</b> drinks.</span></li>
           <li><span class="tag">Hit 24</span><span class="body">Next player takes a <b>shot</b>. Then bank it, or go for 48.</span></li>
           <li><span class="tag bad">Go for 48</span><span class="body">Locked in — no holding. Reach 48 and next player <b>chugs a beer</b>. Bust first and <b>you</b> chug a beer.</span></li>
-          <li><span class="tag">Hold</span><span class="body">Bank your total. <b>Hit 100 EXACTLY to win.</b> Go over 100 and you bust — turn points gone, drink TWICE. 🍺🍺</span></li>
+          <li><span class="tag">Hold</span><span class="body">Bank your total. <b>First to 100 wins.</b> Land on <b>100 EXACTLY</b> — 🎆 PERFECT 100 — and the <b>whole bar chugs a full beer!</b></span></li>
           <li><span class="tag">Drink Check</span><span class="body">When someone must drink, play pauses until <b>another player confirms</b> they drank. Toggle it on the home screen.</span></li>
         </ul>
       </div>
@@ -874,7 +891,7 @@
   <div id="rulesOverlay" class="overlay" role="dialog" aria-modal="true" aria-labelledby="rulesTitle">
     <div class="modal">
       <h2 id="rulesTitle">How to Play</h2>
-      <p class="sub">Hit 100 exactly to win — go over and you drink twice. 🍺🍺</p>
+      <p class="sub">First to 100 wins. Hit 100 EXACTLY and the whole bar chugs. 🎆🍺</p>
       <div class="legend" style="max-width:none;margin-bottom:0;">
         <h3>The Rules</h3>
         <ul>
@@ -882,7 +899,7 @@
           <li><span class="tag">Roll a 6</span><span class="body">The <b>next player</b> drinks. The 6 still counts toward your total.</span></li>
           <li><span class="tag">Hit 24</span><span class="body">Next player takes a <b>shot</b>. Now choose: bank it safely, or go for 48.</span></li>
           <li><span class="tag bad">Go for 48</span><span class="body">You're <b>locked in</b> — no holding. Reach 48 and the next player <b>chugs a full beer</b> (you bank a monster 48). Roll a 1 first and <b>you</b> chug the beer and lose it all.</span></li>
-          <li><span class="tag">Hold</span><span class="body">Bank your turn total to your score. Land on <b>100 exactly</b> to win — go over and the turn is lost, drink TWICE.</span></li>
+          <li><span class="tag">Hold</span><span class="body">Bank your turn total to your score. First to <b>100</b> wins — land on <b>100 exactly</b> and 🎆 <b>everyone chugs a full beer!</b></span></li>
           <li><span class="tag">Drink Check</span><span class="body">Every drink pauses the game until <b>another player confirms</b> it was drunk.</span></li>
         </ul>
       </div>
@@ -904,8 +921,9 @@
   <div id="winOverlay" class="overlay" role="dialog" aria-modal="true" aria-labelledby="winTitle">
     <div class="modal">
       <div class="win-stage"><canvas class="char" id="charWin" width="320" height="180" aria-hidden="true"></canvas></div>
+      <div class="perfect-banner">🎆 PERFECT 100! 🎆</div>
       <h2 id="winTitle">🏆 <span id="winName" class="win-name">Player 1</span> wins!</h2>
-      <p id="winSub" class="sub">100 on the nose. Everybody else, drink up.</p>
+      <p id="winSub" class="sub">First to 100. Everybody else, drink up.</p>
       <button id="playAgainBtn" class="btn btn-again">Play Again</button>
       <button id="winNewBtn" class="ghost" style="width:100%;margin-top:10px;">New Players</button>
     </div>
@@ -1319,22 +1337,9 @@ async function doRoll() {
 
   state.turnTotal += value;
 
-  // EXACT-100 RULE: going over 100 busts the turn — points lost, drink TWICE
-  if (curP().score + state.turnTotal > WIN_SCORE) {
-    setMessage("💥 <b>" + escapeHtml(curP().name) + "</b> went OVER 100 (" + (curP().score + state.turnTotal) + ")! Turn lost — take TWO drinks 🍺🍺. You need 100 exactly!");
-    sfx.bust();
-    react("bust");
-    state.turnTotal = 0;
-    render();
-    await wait(2200);
-    await drinkPause(state.cur, "TWO drinks 🍺🍺 (went over 100)");
-    passTurn();
-    return;
-  }
-
   let line = "<b>" + escapeHtml(curP().name) + "</b> rolled a " + value + ".";
   if (value === 6) { line += " " + escapeHtml(nextP().name) + " drinks! 🍺"; sfx.six(); react("six"); }
-  if (curP().score + state.turnTotal === WIN_SCORE) { line += " 🎯 That's EXACTLY 100 — bank it to WIN!"; }
+  if (curP().score + state.turnTotal === WIN_SCORE) { line += " 🎯 PERFECT 100 on the table — BANK IT and the WHOLE BAR chugs a FULL BEER!"; }
 
   if (state.going48 && state.turnTotal >= BEER_AT) {
     setMessage("🍺🔥 <b>" + state.turnTotal + "!</b> " + escapeHtml(nextP().name) + " CHUGS A FULL BEER — " + escapeHtml(curP().name) + " banks " + state.turnTotal + "!");
@@ -1404,7 +1409,7 @@ function pickAIName() {
 }
 function startAIGame() {
   clearTimeout(_aiTimer);
-  clearConfetti(el.winOverlay);
+  clearConfetti(el.winOverlay); stopFireworks(); el.winOverlay.classList.remove("perfect");
   el.winOverlay.classList.remove("show");
   vsAI = true;
   const aiName = pickAIName();
@@ -1432,17 +1437,14 @@ async function aiAct() {
   const me = curP();
   const opp = state.players[(state.cur + 1) % state.players.length];
   const behind = opp.score - me.score;
-  const need = WIN_SCORE - me.score - state.turnTotal;
   if (state.shotFired && !state.going48) {
-    if (need === 0) { doHold(); return; }
-    const canGo48 = me.score + BEER_AT <= WIN_SCORE;
+    if (me.score + state.turnTotal >= WIN_SCORE) { doHold(); return; }
     const goChance = behind >= 0 ? 0.8 : 0.55;
-    if (canGo48 && Math.random() < goChance) { doGo48(); scheduleAI(750); }
+    if (Math.random() < goChance) { doGo48(); scheduleAI(750); }
     else { doHold(); }
     return;
   }
-  if (!state.going48 && state.turnTotal > 0 && need === 0) { doHold(); return; }
-  if (!state.going48 && state.turnTotal > 0 && need <= 6) { doHold(); return; }
+  if (!state.going48 && state.turnTotal > 0 && me.score + state.turnTotal >= WIN_SCORE) { doHold(); return; }
   let holdAt = 27 + Math.floor(Math.random() * 6);
   if (behind > 15) holdAt += 8;
   if (behind > 35) holdAt += 10;
@@ -1459,9 +1461,16 @@ function endGame(winnerIdx) {
   state.over = true;
   render();
   sfx.win();
+  const perfect = state.players[winnerIdx].score === WIN_SCORE;
   el.winName.textContent = state.players[winnerIdx].name;
-  el.winSub.textContent = "Hit " + WIN_SCORE + " on the nose. Everybody else — drink up.";
-  setMessage("🏆 <b>" + escapeHtml(state.players[winnerIdx].name) + "</b> wins!");
+  el.winOverlay.classList.toggle("perfect", perfect);
+  el.winSub.textContent = perfect
+    ? "💯 DEAD-ON 100! THE WHOLE BAR CHUGS A FULL BEER — yes, everyone! 🍺🍺🍺"
+    : "First to " + WIN_SCORE + ". Everybody else — drink up.";
+  setMessage(perfect
+    ? "🎆 <b>" + escapeHtml(state.players[winnerIdx].name) + "</b> hits a PERFECT 100 — EVERYONE CHUGS! 🍺"
+    : "🏆 <b>" + escapeHtml(state.players[winnerIdx].name) + "</b> wins!");
+  if (perfect) setTimeout(() => sfx.beerWin(), 700);
   showWin();
 }
 function showWin() {
@@ -1470,6 +1479,7 @@ function showWin() {
   el.winNewBtn.textContent = "New Players";
   el.winOverlay.classList.add("show");
   launchConfetti(el.winOverlay);
+  if (el.winOverlay.classList.contains("perfect")) launchFireworks(el.winOverlay);
   charMountScreen("win");
   setTimeout(() => { _voiceAt = 0; playVoice("win"); }, 350);
   el.playAgainBtn.focus();
@@ -1489,6 +1499,55 @@ function launchConfetti(container) {
 function clearConfetti(container) {
   container.querySelectorAll(".confetti").forEach(c => c.remove());
 }
+
+/* ---- PERFECT 100 fireworks ---- */
+let _fwRAF = null, _fwCanvas = null;
+function launchFireworks(container) {
+  stopFireworks();
+  const cv = document.createElement("canvas");
+  cv.className = "fw-canvas";
+  container.appendChild(cv);
+  _fwCanvas = cv;
+  const ctx = cv.getContext("2d");
+  cv.width = container.clientWidth || window.innerWidth;
+  cv.height = container.clientHeight || window.innerHeight;
+  const parts = [];
+  const colors = ["#ffb43c", "#ffd97a", "#fff3d6", "#c8472f", "#7fd4ff", "#b7ff7a", "#ff7ab8"];
+  function burst() {
+    const x = cv.width * (0.15 + Math.random() * 0.7);
+    const y = cv.height * (0.1 + Math.random() * 0.5);
+    const col = colors[Math.floor(Math.random() * colors.length)];
+    const n = 44 + Math.floor(Math.random() * 30);
+    for (let i = 0; i < n; i++) {
+      const a = (Math.PI * 2 * i) / n + Math.random() * 0.25;
+      const sp = 1.6 + Math.random() * 3.6;
+      parts.push({ x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, life: 1, col, r: 1.4 + Math.random() * 2 });
+    }
+  }
+  let frame = 0;
+  function tick() {
+    frame++;
+    if (frame % 30 === 1 && parts.length < 900) burst();
+    ctx.clearRect(0, 0, cv.width, cv.height);
+    for (let i = parts.length - 1; i >= 0; i--) {
+      const p = parts[i];
+      p.x += p.vx; p.y += p.vy; p.vy += 0.035; p.vx *= 0.985; p.vy *= 0.985; p.life -= 0.011;
+      if (p.life <= 0) { parts.splice(i, 1); continue; }
+      ctx.globalAlpha = Math.max(p.life, 0);
+      ctx.fillStyle = p.col;
+      ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+    _fwRAF = requestAnimationFrame(tick);
+  }
+  burst(); burst(); burst();
+  _fwRAF = requestAnimationFrame(tick);
+}
+function stopFireworks() {
+  if (_fwRAF) cancelAnimationFrame(_fwRAF);
+  _fwRAF = null;
+  if (_fwCanvas) { _fwCanvas.remove(); _fwCanvas = null; }
+}
 function playAgainSamePlayers() {
   state.players.forEach(p => p.score = 0);
   state.cur = 0;
@@ -1497,7 +1556,7 @@ function playAgainSamePlayers() {
   state.over = false;
   state.shotFired = false;
   state.going48 = false;
-  clearConfetti(el.winOverlay);
+  clearConfetti(el.winOverlay); stopFireworks(); el.winOverlay.classList.remove("perfect");
   el.winOverlay.classList.remove("show");
   charMountScreen("game");
   drawDie(1);
@@ -1506,7 +1565,7 @@ function playAgainSamePlayers() {
 }
 function backToHome() {
   vsAI = false; hostessName = "Ruby"; clearTimeout(_aiTimer);
-  clearConfetti(el.winOverlay);
+  clearConfetti(el.winOverlay); stopFireworks(); el.winOverlay.classList.remove("perfect");
   el.winOverlay.classList.remove("show");
   state.phase = "home";
   state.over = false;
@@ -1767,16 +1826,23 @@ function renderOnlineGame(room) {
     el.rollBtnO.disabled = true; el.holdBtnO.disabled = true;
     el.goBtnO.disabled = true; el.goBtnO.classList.remove("show");
     const wName = nameOf(room, room.winner);
-    el.onlineTurn.textContent = "🏆 " + wName + " wins!";
+    el.onlineTurn.textContent = (((room.players[room.winner] || {}).score || 0) === WIN_SCORE)
+      ? "🎆 " + wName + " hit a PERFECT 100 — everyone chugs!"
+      : "🏆 " + wName + " wins!";
     if (!onlineOverShown) {
       onlineOverShown = true;
       winMode = "online";
+      const wScorePerfect = ((room.players[room.winner] || {}).score || 0) === WIN_SCORE;
       el.winName.textContent = wName;
-      el.winSub.textContent = "Hit " + WIN_SCORE + " on the nose. Everybody else — drink up.";
+      el.winOverlay.classList.toggle("perfect", wScorePerfect);
+      el.winSub.textContent = wScorePerfect
+        ? "💯 DEAD-ON 100! THE WHOLE BAR CHUGS A FULL BEER — yes, everyone! 🍺🍺🍺"
+        : "First to " + WIN_SCORE + ". Everybody else — drink up.";
       el.playAgainBtn.textContent = "Rematch";
       el.winNewBtn.textContent = "Leave Room";
       el.winOverlay.classList.add("show");
       launchConfetti(el.winOverlay);
+      if (wScorePerfect) { launchFireworks(el.winOverlay); setTimeout(() => sfx.beerWin(), 700); }
       charMountScreen("win");
       setTimeout(() => { _voiceAt = 0; playVoice("win"); }, 350);
     }
@@ -1852,18 +1918,7 @@ async function doRollOnline() {
 
     const newTotal = (room.turnTotal || 0) + v;
 
-    // EXACT-100 RULE: going over 100 busts — turn points lost, drink TWICE
     const myScoreNow = (room.players[myUid].score || 0);
-    if (myScoreNow + newTotal > WIN_SCORE) {
-      await update(ref(db, "rooms/" + roomCode), {
-        lastDie: v, turnTotal: 0, shotFired: false, going48: false,
-        currentIdx: nextIdxOnline(room),
-        pendingDrink: room.drinkConfirm ? { uid: myUid, text: "TWO drinks 🍺🍺 (went over 100)", seq } : null,
-        lastEvent: { seq, type: "bust", by: myUid, value: v, ts: Date.now() },
-        lastMsg: meName + " went OVER 100 (" + (myScoreNow + newTotal) + ") — take TWO drinks 🍺🍺! You need 100 exactly. " + nxtName + "'s up."
-      });
-      return;
-    }
 
     // made 48 while committed
     if (room.going48 && newTotal >= BEER_AT) {
@@ -1877,7 +1932,7 @@ async function doRollOnline() {
         pendingDrink: (!won && room.drinkConfirm) ? { uid: nextUidOf(room), text: (v === 6 ? "a FULL BEER 🍺 (48 hit — plus the 6!)" : "a FULL BEER 🍺 (48 hit)"), seq } : null,
         lastEvent: { seq, type: won ? "win" : "beer_win", by: myUid, value: newTotal, ts: Date.now() },
         lastMsg: won
-          ? (meName + " hits 48 and WINS! 🏆")
+          ? (players[myUid].score === WIN_SCORE ? (meName + " hits 48 for a PERFECT 100 — EVERYONE CHUGS! 🎆🍺") : (meName + " hits 48 and WINS! 🏆"))
           : (meName + " hit 48! " + nxtName + " CHUGS A BEER 🍺. " + meName + " banks " + newTotal + ". " + nxtName + "'s up.")
       });
       return;
@@ -1888,7 +1943,7 @@ async function doRollOnline() {
     let msg = meName + " rolled a " + v + ".";
     if (v === 6) msg = meName + " rolled a 6 — " + nxtName + " drinks! 🍺";
     if (crossedShot) msg = meName + " hit " + newTotal + " 🥃 — " + nxtName + " takes a SHOT! Bank it, or go for 48?";
-    if (myScoreNow + newTotal === WIN_SCORE) msg = meName + " hit " + newTotal + " — 🎯 that's EXACTLY 100! Bank it to WIN!";
+    if (myScoreNow + newTotal === WIN_SCORE) msg = meName + " hit " + newTotal + " — 🎯 PERFECT 100 on the table! Bank it and the WHOLE BAR chugs!";
     let pd = null;
     if (room.drinkConfirm) {
       if (v === 6 && crossedShot) pd = { uid: nextUidOf(room), text: "a drink 🍺 AND a SHOT 🥃", seq };
@@ -1928,7 +1983,7 @@ async function doHoldOnline() {
       status: won ? "over" : "playing", winner: won ? myUid : null,
       lastEvent: { seq, type: won ? "win" : "bank", by: myUid, value: banked, ts: Date.now() },
       lastMsg: won
-        ? (meName + " banks " + banked + " and WINS! 🏆")
+        ? (players[myUid].score === WIN_SCORE ? (meName + " banks " + banked + " — PERFECT 100! EVERYONE CHUGS! 🎆🍺") : (meName + " banks " + banked + " and WINS! 🏆"))
         : (meName + " banks " + banked + ". " + nxtName + "'s up.")
     });
   } catch (e) { /* network */ }
@@ -1982,7 +2037,7 @@ async function rematchOnline() {
     const room = snap.val();
     const players = room.players || {};
     Object.keys(players).forEach(u => { players[u].score = 0; });
-    clearConfetti(el.winOverlay);
+    clearConfetti(el.winOverlay); stopFireworks(); el.winOverlay.classList.remove("perfect");
     el.winOverlay.classList.remove("show");
     onlineOverShown = false;
     charMountScreen("gameOnline");
@@ -2016,7 +2071,7 @@ function leaveCleanup() {
   onlineOverShown = false;
   lastSeenSeq = -1;
   if (winMode === "online") {
-    clearConfetti(el.winOverlay);
+    clearConfetti(el.winOverlay); stopFireworks(); el.winOverlay.classList.remove("perfect");
     el.winOverlay.classList.remove("show");
   }
 }
@@ -2134,7 +2189,7 @@ el.playAgainBtn.addEventListener("click", () => {
 });
 el.winNewBtn.addEventListener("click", () => {
   if (winMode === "online") {
-    clearConfetti(el.winOverlay);
+    clearConfetti(el.winOverlay); stopFireworks(); el.winOverlay.classList.remove("perfect");
     el.winOverlay.classList.remove("show");
     leaveRoom();
   } else {
