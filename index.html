@@ -687,6 +687,13 @@
   @keyframes perfectPulse{from{transform:scale(1);}to{transform:scale(1.07);}}
   @keyframes perfectGlow{from{box-shadow:0 0 0 1px rgba(255,180,60,.3), 0 0 34px rgba(255,180,60,.35), 0 18px 50px rgba(0,0,0,.8);}
     to{box-shadow:0 0 0 2px rgba(255,180,60,.6), 0 0 80px rgba(255,180,60,.65), 0 18px 50px rgba(0,0,0,.8);}}
+  /* --- leave button: out of the way + two-tap guard --- */
+  .leave-row{margin-top:34px;padding-top:12px;border-top:1px dashed #2a2014;text-align:center;}
+  .leave-btn{font-size:.7rem;padding:7px 14px;opacity:.5;}
+  .leave-btn:hover{opacity:.9;}
+  .leave-btn.armed{opacity:1;background:linear-gradient(160deg,var(--blood),#7a2418);border-color:var(--blood);
+    color:#fff;animation:leavePulse .5s ease-in-out infinite alternate;}
+  @keyframes leavePulse{from{box-shadow:0 0 6px rgba(200,71,47,.4);}to{box-shadow:0 0 18px rgba(200,71,47,.85);}}
 </style>
 </head>
 <body>
@@ -882,7 +889,10 @@
 
       <div class="footer-row">
         <button id="rulesBtn3" class="ghost">📜 Rules</button>
-        <button id="onlineLeave" class="ghost">← Leave Room</button>
+      </div>
+
+      <div class="leave-row">
+        <button id="onlineLeave" class="ghost leave-btn">🚪 Leave Room</button>
       </div>
     </section>
   </main>
@@ -2146,7 +2156,23 @@ el.onlineBack.addEventListener("click", () => show("home"));
 // Lobby
 el.btnStart.addEventListener("click", startOnlineGame);
 el.lobbyLeave.addEventListener("click", leaveRoom);
-el.onlineLeave.addEventListener("click", leaveRoom);
+let _leaveArmT = null;
+el.onlineLeave.addEventListener("click", () => {
+  if (el.onlineLeave.classList.contains("armed")) {
+    clearTimeout(_leaveArmT);
+    el.onlineLeave.classList.remove("armed");
+    el.onlineLeave.innerHTML = "🚪 Leave Room";
+    leaveRoom();
+    return;
+  }
+  el.onlineLeave.classList.add("armed");
+  el.onlineLeave.innerHTML = "⚠ Tap again to LEAVE";
+  clearTimeout(_leaveArmT);
+  _leaveArmT = setTimeout(() => {
+    el.onlineLeave.classList.remove("armed");
+    el.onlineLeave.innerHTML = "🚪 Leave Room";
+  }, 3000);
+});
 
 // Online game controls
 el.rollBtnO.addEventListener("click", doRollOnline);
