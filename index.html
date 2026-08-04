@@ -701,7 +701,7 @@
           <li><span class="tag">Roll a 6</span><span class="body">The <b>next player</b> drinks.</span></li>
           <li><span class="tag">Hit 24</span><span class="body">Next player takes a <b>shot</b>. Then bank it, or go for 48.</span></li>
           <li><span class="tag bad">Go for 48</span><span class="body">Locked in — no holding. Reach 48 and next player <b>chugs a beer</b>. Bust first and <b>you</b> chug a beer.</span></li>
-          <li><span class="tag">Hold</span><span class="body">Bank your total. <b>First to 100 wins.</b></span></li>
+          <li><span class="tag">Hold</span><span class="body">Bank your total. <b>Hit 100 EXACTLY to win.</b> Go over 100 and you bust — turn points gone, drink TWICE. 🍺🍺</span></li>
         </ul>
       </div>
     </section>
@@ -863,7 +863,7 @@
   <div id="rulesOverlay" class="overlay" role="dialog" aria-modal="true" aria-labelledby="rulesTitle">
     <div class="modal">
       <h2 id="rulesTitle">How to Play</h2>
-      <p class="sub">First to 100 wins. Drink along the way.</p>
+      <p class="sub">Hit 100 exactly to win — go over and you drink twice. 🍺🍺</p>
       <div class="legend" style="max-width:none;margin-bottom:0;">
         <h3>The Rules</h3>
         <ul>
@@ -871,7 +871,7 @@
           <li><span class="tag">Roll a 6</span><span class="body">The <b>next player</b> drinks. The 6 still counts toward your total.</span></li>
           <li><span class="tag">Hit 24</span><span class="body">Next player takes a <b>shot</b>. Now choose: bank it safely, or go for 48.</span></li>
           <li><span class="tag bad">Go for 48</span><span class="body">You're <b>locked in</b> — no holding. Reach 48 and the next player <b>chugs a full beer</b> (you bank a monster 48). Roll a 1 first and <b>you</b> chug the beer and lose it all.</span></li>
-          <li><span class="tag">Hold</span><span class="body">Bank your turn total to your score. Keep climbing to <b>100</b>.</span></li>
+          <li><span class="tag">Hold</span><span class="body">Bank your turn total to your score. Land on <b>100 exactly</b> to win — go over and the turn is lost, drink TWICE.</span></li>
         </ul>
       </div>
       <button id="rulesClose" class="btn btn-close">Got it</button>
@@ -883,7 +883,7 @@
     <div class="modal">
       <div class="win-stage"><canvas class="char" id="charWin" width="320" height="180" aria-hidden="true"></canvas></div>
       <h2 id="winTitle">🏆 <span id="winName" class="win-name">Player 1</span> wins!</h2>
-      <p id="winSub" class="sub">First to 100. Everybody else, drink up.</p>
+      <p id="winSub" class="sub">100 on the nose. Everybody else, drink up.</p>
       <button id="playAgainBtn" class="btn btn-again">Play Again</button>
       <button id="winNewBtn" class="ghost" style="width:100%;margin-top:10px;">New Players</button>
     </div>
@@ -1258,8 +1258,22 @@ async function doRoll() {
   }
 
   state.turnTotal += value;
+
+  // EXACT-100 RULE: going over 100 busts the turn — points lost, drink TWICE
+  if (curP().score + state.turnTotal > WIN_SCORE) {
+    setMessage("💥 <b>" + escapeHtml(curP().name) + "</b> went OVER 100 (" + (curP().score + state.turnTotal) + ")! Turn lost — take TWO drinks 🍺🍺. You need 100 exactly!");
+    sfx.bust();
+    react("bust");
+    state.turnTotal = 0;
+    render();
+    await wait(2200);
+    passTurn();
+    return;
+  }
+
   let line = "<b>" + escapeHtml(curP().name) + "</b> rolled a " + value + ".";
   if (value === 6) { line += " " + escapeHtml(nextP().name) + " drinks! 🍺"; sfx.six(); react("six"); }
+  if (curP().score + state.turnTotal === WIN_SCORE) { line += " 🎯 That's EXACTLY 100 — bank it to WIN!"; }
 
   if (state.going48 && state.turnTotal >= BEER_AT) {
     setMessage("🍺🔥 <b>" + state.turnTotal + "!</b> " + escapeHtml(nextP().name) + " CHUGS A FULL BEER — " + escapeHtml(curP().name) + " banks " + state.turnTotal + "!");
@@ -1350,14 +1364,17 @@ async function aiAct() {
   const me = curP();
   const opp = state.players[(state.cur + 1) % state.players.length];
   const behind = opp.score - me.score;
+  const need = WIN_SCORE - me.score - state.turnTotal;
   if (state.shotFired && !state.going48) {
-    if (me.score + state.turnTotal >= WIN_SCORE) { doHold(); return; }
+    if (need === 0) { doHold(); return; }
+    const canGo48 = me.score + BEER_AT <= WIN_SCORE;
     const goChance = behind >= 0 ? 0.8 : 0.55;
-    if (Math.random() < goChance) { doGo48(); scheduleAI(750); }
+    if (canGo48 && Math.random() < goChance) { doGo48(); scheduleAI(750); }
     else { doHold(); }
     return;
   }
-  if (!state.going48 && state.turnTotal > 0 && me.score + state.turnTotal >= WIN_SCORE) { doHold(); return; }
+  if (!state.going48 && state.turnTotal > 0 && need === 0) { doHold(); return; }
+  if (!state.going48 && state.turnTotal > 0 && need <= 6) { doHold(); return; }
   let holdAt = 27 + Math.floor(Math.random() * 6);
   if (behind > 15) holdAt += 8;
   if (behind > 35) holdAt += 10;
@@ -1375,7 +1392,7 @@ function endGame(winnerIdx) {
   render();
   sfx.win();
   el.winName.textContent = state.players[winnerIdx].name;
-  el.winSub.textContent = "First to " + WIN_SCORE + ". Everybody else — drink up.";
+  el.winSub.textContent = "Hit " + WIN_SCORE + " on the nose. Everybody else — drink up.";
   setMessage("🏆 <b>" + escapeHtml(state.players[winnerIdx].name) + "</b> wins!");
   showWin();
 }
@@ -1682,7 +1699,7 @@ function renderOnlineGame(room) {
       onlineOverShown = true;
       winMode = "online";
       el.winName.textContent = wName;
-      el.winSub.textContent = "First to " + WIN_SCORE + ". Everybody else — drink up.";
+      el.winSub.textContent = "Hit " + WIN_SCORE + " on the nose. Everybody else — drink up.";
       el.playAgainBtn.textContent = "Rematch";
       el.winNewBtn.textContent = "Leave Room";
       el.winOverlay.classList.add("show");
@@ -1739,6 +1756,18 @@ async function doRollOnline() {
 
     const newTotal = (room.turnTotal || 0) + v;
 
+    // EXACT-100 RULE: going over 100 busts — turn points lost, drink TWICE
+    const myScoreNow = (room.players[myUid].score || 0);
+    if (myScoreNow + newTotal > WIN_SCORE) {
+      await update(ref(db, "rooms/" + roomCode), {
+        lastDie: v, turnTotal: 0, shotFired: false, going48: false,
+        currentIdx: nextIdxOnline(room),
+        lastEvent: { seq, type: "bust", by: myUid, value: v, ts: Date.now() },
+        lastMsg: meName + " went OVER 100 (" + (myScoreNow + newTotal) + ") — take TWO drinks 🍺🍺! You need 100 exactly. " + nxtName + "'s up."
+      });
+      return;
+    }
+
     // made 48 while committed
     if (room.going48 && newTotal >= BEER_AT) {
       const players = room.players;
@@ -1761,6 +1790,7 @@ async function doRollOnline() {
     let msg = meName + " rolled a " + v + ".";
     if (v === 6) msg = meName + " rolled a 6 — " + nxtName + " drinks! 🍺";
     if (crossedShot) msg = meName + " hit " + newTotal + " 🥃 — " + nxtName + " takes a SHOT! Bank it, or go for 48?";
+    if (myScoreNow + newTotal === WIN_SCORE) msg = meName + " hit " + newTotal + " — 🎯 that's EXACTLY 100! Bank it to WIN!";
     await update(ref(db, "rooms/" + roomCode), {
       lastDie: v, turnTotal: newTotal, shotFired: room.shotFired || crossedShot,
       lastEvent: { seq, type: crossedShot ? "shot" : (v === 6 ? "six" : "roll"), by: myUid, value: v, ts: Date.now() },
